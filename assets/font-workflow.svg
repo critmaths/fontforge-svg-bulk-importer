@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="title desc">
+  <title id="title">Build your font from SVG artwork</title>
+  <desc id="desc">Add SVG glyphs, build font family styles, and export TTF, OTF, WOFF, WOFF2, or SFD files.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#10192b"/>
+      <stop offset="1" stop-color="#172943"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" x2="1">
+      <stop offset="0" stop-color="#61e3c3"/>
+      <stop offset="1" stop-color="#8ba8ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#07111f" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="330" rx="26" fill="url(#background)"/>
+  <circle cx="1070" cy="24" r="130" fill="#324c70" opacity=".18"/>
+  <circle cx="1020" cy="320" r="180" fill="#4a8f9b" opacity=".12"/>
+  <text x="54" y="58" fill="#61e3c3" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2.5">SVG IN, YOUR FONT OUT</text>
+  <text x="54" y="98" fill="#f3f6fc" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700">A simple path from artwork to font files</text>
+
+  <g filter="url(#shadow)">
+    <rect x="54" y="132" width="300" height="142" rx="18" fill="#f7f9fc"/>
+    <rect x="450" y="132" width="300" height="142" rx="18" fill="#f7f9fc"/>
+    <rect x="846" y="132" width="300" height="142" rx="18" fill="#f7f9fc"/>
+  </g>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <circle cx="91" cy="169" r="20" fill="#dcf8ef"/>
+    <text x="91" y="175" text-anchor="middle" fill="#16735c" font-size="16" font-weight="700">1</text>
+    <text x="124" y="175" fill="#15243a" font-size="18" font-weight="700">Add SVG glyphs</text>
+    <rect x="82" y="196" width="48" height="55" rx="8" fill="#eaf0f8"/>
+    <path d="M92 237v-28h7c12 0 12 13 0 13h-7m8 0 13 15" fill="none" stroke="#304466" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="147" y="220" fill="#53637b" font-size="14">A.svg · B.svg · 0.svg</text>
+    <text x="147" y="242" fill="#53637b" font-size="14">One character per file</text>
+
+    <circle cx="487" cy="169" r="20" fill="#e8edff"/>
+    <text x="487" y="175" text-anchor="middle" fill="#405bb2" font-size="16" font-weight="700">2</text>
+    <text x="520" y="175" fill="#15243a" font-size="18" font-weight="700">Choose family styles</text>
+    <rect x="480" y="199" width="77" height="36" rx="8" fill="#edf1ff"/>
+    <rect x="566" y="199" width="77" height="36" rx="8" fill="#edf1ff"/>
+    <rect x="652" y="199" width="77" height="36" rx="8" fill="#edf1ff"/>
+    <text x="518" y="222" text-anchor="middle" fill="#354a8a" font-size="12" font-weight="700">Regular</text>
+    <text x="604" y="222" text-anchor="middle" fill="#354a8a" font-size="12" font-weight="700">Bold</text>
+    <text x="690" y="222" text-anchor="middle" fill="#354a8a" font-size="12" font-style="italic" font-weight="700">Italic</text>
+    <text x="480" y="255" fill="#53637b" font-size="13">One manifest builds the whole set</text>
+
+    <circle cx="883" cy="169" r="20" fill="#dcf8ef"/>
+    <text x="883" y="175" text-anchor="middle" fill="#16735c" font-size="16" font-weight="700">3</text>
+    <text x="916" y="175" fill="#15243a" font-size="18" font-weight="700">Export font files</text>
+    <rect x="876" y="198" width="72" height="34" rx="8" fill="url(#accent)"/>
+    <rect x="957" y="198" width="72" height="34" rx="8" fill="#eaf0f8"/>
+    <rect x="1038" y="198" width="84" height="34" rx="8" fill="#eaf0f8"/>
+    <text x="912" y="220" text-anchor="middle" fill="#102536" font-size="14" font-weight="700">TTF</text>
+    <text x="993" y="220" text-anchor="middle" fill="#304466" font-size="14" font-weight="700">OTF</text>
+    <text x="1080" y="220" text-anchor="middle" fill="#304466" font-size="14" font-weight="700">WOFF2</text>
+    <text x="876" y="255" fill="#53637b" font-size="13">Plus WOFF and editable SFD</text>
+  </g>
+
+  <path d="M371 202h53m-12-10 12 10-12 10M767 202h53m-12-10 12 10-12 10" fill="none" stroke="url(#accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="600" y="308" text-anchor="middle" fill="#a9bad3" font-family="Segoe UI, Arial, sans-serif" font-size="13">Works with FontForge on Windows · macOS · Linux</text>
+</svg>

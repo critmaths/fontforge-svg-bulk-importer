@@ -4,7 +4,19 @@ Created by [The Intelligence Agency](https://theintelligenceagency.net/) for mak
 
 A cross-platform command-line tool for converting folders of SVG glyph artwork into FontForge fonts and exporting common web and desktop font formats.
 
-It does not include a font, logo, or any personal artwork. Add your own SVG files and start building.
+Start with your own SVG artwork; the optional Tia example below shows what a finished font can look like.
+
+[![Latest release](https://img.shields.io/github/v/release/critmaths/fontforge-svg-bulk-importer?label=download)](https://github.com/critmaths/fontforge-svg-bulk-importer/releases/latest)
+
+![Font workflow: SVG glyphs to family styles to font files](assets/font-workflow.svg)
+
+## Download and setup
+
+1. Download the [latest ready-to-use ZIP release](https://github.com/critmaths/fontforge-svg-bulk-importer/releases/latest) and extract it.
+2. Install FontForge for your operating system using the links below.
+3. Add your SVG glyph files to a folder, then run `bulk_import.py` with the Python environment that can import FontForge.
+
+The ZIP includes the importer, presets, examples, and this guide. FontForge is a separate prerequisite and is not bundled.
 
 ## Supported platforms
 
@@ -106,6 +118,8 @@ Run `python bulk_import.py --help` for all options.
 The [`examples/tia-font/`](examples/tia-font/) folder contains a working, openly distributable sample of the Tia font in TTF, SFD, and SVG forms.
 
 Tia is available at [The Intelligence Agency](https://theintelligenceagency.net/).
+
+![Tia font SVG artwork example](examples/tia-font/ntext-font.svg)
 
 ## Project and font links
 

@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Package download
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          package_name="fontforge-svg-bulk-importer-${version}"
+          mkdir -p dist "package/${package_name}"
+          cp README.md LICENSE bulk_import.py "package/${package_name}/"
+          cp -R examples presets "package/${package_name}/"
+          (
+            cd package
+            zip -qr "../dist/${package_name}.zip" "${package_name}"
+          )
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "dist/fontforge-svg-bulk-importer-${GITHUB_REF_NAME}.zip" \
+            --title "FontForge SVG Bulk Importer ${GITHUB_REF_NAME}" \
+            --generate-notes
