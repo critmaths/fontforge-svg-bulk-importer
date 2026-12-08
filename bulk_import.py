@@ -158,22 +158,62 @@ def selected_characters(presets, selected_sets, custom_chars):
     return unique
 
 
-def build_font(args, presets):
-    input_dir = args.input.resolve()
+def load_family_config(path):
+    path = path.resolve()
+    with path.open("r", encoding="utf-8") as config_file:
+        config = json.load(config_file)
+
+    if not isinstance(config.get("styles"), list) or not config["styles"]:
+        raise ValueError("Font family config must contain a non-empty 'styles' list.")
+
+    config_dir = path.parent
+    styles = []
+    for style in config["styles"]:
+        if not isinstance(style, dict) or not style.get("name") or not style.get("input"):
+            raise ValueError("Each style requires 'name' and 'input' fields.")
+        normalized = dict(style)
+        normalized["family"] = config.get("name", "MyFont")
+        normalized["input"] = str((config_dir / style["input"]).resolve())
+        styles.append(normalized)
+    return config, styles
+
+
+def build_font(args, presets, style=None):
+    style = style or {}
+    input_dir = Path(style.get("input", args.input)).resolve()
     if not input_dir.is_dir():
         raise ValueError(f"Input folder does not exist: {input_dir}")
 
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    family_name = style.get("family", args.name)
+    style_name = style.get("name", "Regular")
+    if style_name.lower() == "regular":
+        display_name = family_name
+        filename_name = family_name
+    else:
+        display_name = f"{family_name} {style_name}"
+        filename_name = display_name.replace(" ", "")
+
     custom_chars = parse_custom_chars(args.custom or "")
     characters = selected_characters(presets, args.sets, custom_chars)
     svg_lookup = build_svg_lookup(input_dir)
 
     font = fontforge.font()
-    font.fontname = args.name
-    font.familyname = args.name
-    font.fullname = args.name
+    font.fontname = filename_name
+    font.familyname = family_name
+    font.fullname = display_name
+    font.weight = style_name
+    font.italicangle = float(style.get("italic_angle", -12 if style.get("italic", False) else 0))
+    font.os2_weight = int(style.get("weight", 400))
+    if hasattr(font, "os2_stylemap"):
+        if style.get("italic", False):
+            font.os2_stylemap = 33 if style_name.lower() == "bold italic" else 1
+        elif int(style.get("weight", 400)) >= 600:
+            font.os2_stylemap = 32
+        else:
+            font.os2_stylemap = 64
     font.em = args.em
     font.ascent = args.ascent
     font.descent = args.descent
@@ -209,17 +249,21 @@ def build_font(args, presets):
         glyph.clear()
         glyph.importOutlines(str(svg_path))
         if args.auto_align:
-            normalize_glyph(glyph, args.target_height, args.side_bearing)
+            normalize_glyph(
+                glyph,
+                int(style.get("target_height", args.target_height)),
+                int(style.get("side_bearing", args.side_bearing)),
+            )
         imported.append(char)
 
-    sfd_path = output_dir / f"{args.name}.sfd"
+    sfd_path = output_dir / f"{filename_name}.sfd"
     font.save(str(sfd_path))
     print(f"Saved SFD: {sfd_path}")
 
     for format_name in args.formats:
         if format_name == "sfd":
             continue
-        output_path = output_dir / f"{args.name}.{format_name}"
+        output_path = output_dir / f"{filename_name}.{format_name}"
         font.generate(str(output_path))
         print(f"Saved {format_name.upper()}: {output_path}")
 
@@ -230,6 +274,12 @@ def build_font(args, presets):
 
 
 def run_interactive(args, presets):
+    if getattr(args, "family_config", None):
+        _, styles = load_family_config(args.family_config)
+        for style in styles:
+            build_font(args, presets, style)
+        return
+
     args.input = Path(prompt("Path to folder containing SVG files"))
     args.output_dir = Path(prompt("Output directory", "./dist"))
     args.name = prompt("Font name", "MyFont")
@@ -298,11 +348,23 @@ def main():
     parser.add_argument("--license-url", default="", help="License link stored in font metadata")
     parser.add_argument("--comment", default="", help="Additional comment stored in font metadata")
     parser.add_argument("--presets", type=Path, default=DEFAULT_PRESETS)
+    parser.add_argument(
+        "--family-config",
+        type=Path,
+        help="Build multiple styles from a JSON font-family manifest",
+    )
     args = parser.parse_args()
     args.auto_align = not args.no_auto_align
 
     presets = load_presets(args.presets)
-    if args.input is None:
+    if args.family_config:
+        config, styles = load_family_config(args.family_config)
+        args.name = config.get("name", args.name)
+        if args.output_dir == Path("./dist"):
+            args.output_dir = args.output_dir / args.name.replace(" ", "-").lower()
+        for style in styles:
+            build_font(args, presets, style)
+    elif args.input is None:
         run_interactive(args, presets)
     else:
         build_font(args, presets)

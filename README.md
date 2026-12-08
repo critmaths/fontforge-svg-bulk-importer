@@ -69,6 +69,29 @@ Only import selected character sets:
 python bulk_import.py --input ./my-svg-glyphs --name MyFont --sets letters numbers core-punctuation
 ```
 
+## Build a font family
+
+Use a JSON manifest when one font family has several styles. This is the simplest way to keep Regular, Bold, Italic, Light, and other versions organized.
+
+```text
+python bulk_import.py --family-config ./examples/font-family.json --formats ttf otf sfd
+```
+
+Example manifest:
+
+```json
+{
+  "name": "MyFont",
+  "styles": [
+    { "name": "Regular", "input": "./regular", "weight": 400 },
+    { "name": "Bold", "input": "./bold", "weight": 700 },
+    { "name": "Italic", "input": "./italic", "weight": 400, "italic": true, "italic_angle": -12 }
+  ]
+}
+```
+
+Relative style paths are resolved from the manifest's folder. Each style produces separate files under the output directory, with a shared family name. The `weight` values follow common OS/2 weights: 300 Light, 400 Regular, 700 Bold, and 900 Black.
+
 Run `python bulk_import.py --help` for all options.
 
 ## SVG requirements

@@ -1,0 +1,22 @@
+{
+  "name": "MyFont",
+  "styles": [
+    {
+      "name": "Regular",
+      "input": "./regular",
+      "weight": 400
+    },
+    {
+      "name": "Bold",
+      "input": "./bold",
+      "weight": 700
+    },
+    {
+      "name": "Italic",
+      "input": "./italic",
+      "weight": 400,
+      "italic": true,
+      "italic_angle": -12
+    }
+  ]
+}
