@@ -16,7 +16,7 @@ Start with your own SVG artwork; the optional Tia example below shows what a fin
 2. Install FontForge for your operating system using the links below.
 3. Add your SVG glyph files to a folder, then run `bulk_import.py` with the Python environment that can import FontForge.
 
-The ZIP includes the importer, presets, examples, and this guide. FontForge is a separate prerequisite and is not bundled.
+The ZIP includes the desktop interface, importer, presets, examples, and this guide. FontForge is a separate prerequisite and is not bundled.
 
 ## Supported platforms
 
@@ -43,7 +43,9 @@ Install FontForge for your operating system:
 - macOS: use the [macOS download page](https://fontforge.org/en-US/downloads/mac/) or run `brew install --cask fontforge`
 - Linux: use the [GNU+Linux download page](https://fontforge.org/en-US/downloads/gnulinux/) or a distribution package, for example `sudo apt install fontforge python3-fontforge`
 
-FontForge must provide the `fontforge` Python module. Running `python -c "import fontforge"` should succeed.
+The desktop interface needs Python with Tkinter (included with most python.org Windows installs; Linux distributions may package it separately as `python3-tk`). The FontForge command-line program must be on `PATH`, or you can select it in the interface.
+
+For direct Python command-line use, the selected Python must also be able to import FontForge: `python -c "import fontforge"`. Otherwise, launch the importer through FontForge with `fontforge -lang=py -script bulk_import.py`.
 
 ## SVG naming
 
@@ -68,6 +70,16 @@ python bulk_import.py
 ```
 
 The script prompts for the SVG folder and export settings.
+
+### Desktop interface
+
+Launch the included graphical interface with:
+
+```text
+python fontforge_gui.py
+```
+
+Choose an SVG folder or a family manifest, set the output formats, and select **Build font**. The interface runs FontForge in the background and shows its output, including missing-glyph warnings. If FontForge is not detected automatically, use **Browse...** to select its command-line program.
 
 Command-line mode:
 
