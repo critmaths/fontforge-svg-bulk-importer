@@ -113,13 +113,35 @@ Run `python bulk_import.py --help` for all options.
 - Avoid embedded raster images.
 - SVG dimensions do not need to match exactly; the optional normalization step scales glyph height.
 
-## Tia font example
+## How I made the Tia typeface
 
-The [`examples/tia-font/`](examples/tia-font/) folder contains a working, openly distributable sample of the Tia font in TTF, SFD, and SVG forms.
+This real project shows the process behind the example font: start with artwork, trace the characters into individual SVG files, then assemble and export the font.
 
-Tia is available at [The Intelligence Agency](https://theintelligenceagency.net/).
+### 1. Start with reference artwork
 
-![Tia font SVG artwork example](examples/tia-font/ntext-font.svg)
+I brought the original artwork into Inkscape to use as a guide while creating the vector glyphs.
+
+![Original Tia typeface artwork used as a reference in Inkscape](assets/tia-source-artwork.png)
+
+### 2. Save each glyph as its own SVG
+
+Each letter, number, and supported symbol was saved as an individual SVG file in a folder.
+
+![Folder containing the individual Tia SVG glyphs](assets/tia-svg-glyph-folder.png)
+
+### 3. Build and preview the font
+
+The SVG glyphs were assembled into a font and checked in the Windows font preview.
+
+![Generated Tia font shown in the Windows font preview](assets/tia-font-preview.png)
+
+### 4. Share the finished typeface
+
+The finished typeface artwork is also available on [The Intelligence Agency](https://theintelligenceagency.net/).
+
+![The Intelligence Agency typeface specimen](assets/tia-typeface-specimen.jpeg)
+
+The [`examples/tia-font/`](examples/tia-font/) folder includes sample TTF, SFD, and SVG files.
 
 ## Project and font links
 
