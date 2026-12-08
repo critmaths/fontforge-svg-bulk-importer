@@ -109,9 +109,22 @@ Run `python bulk_import.py --help` for all options.
 ## SVG requirements
 
 - Use one glyph per SVG file.
-- Keep artwork flat and convert text or strokes to outlines where appropriate.
+- Use closed paths for filled glyph shapes; convert text and strokes to paths before importing.
 - Avoid embedded raster images.
 - SVG dimensions do not need to match exactly; the optional normalization step scales glyph height.
+
+### Preparing multi-part glyphs in Inkscape
+
+Every outline in one SVG file is imported into that file's character. Keep all pieces of a letter in the same file; if you save a component as a different SVG, the importer treats it as a different character. Separate pieces do not have to be merged just to belong to the same glyph. For example, disconnected pieces can stay as separate paths in `G.svg` or `O.svg`.
+
+When editing a glyph:
+
+1. **Turn strokes and text into paths.** Select the objects and use **Path > Stroke to Path** for strokes or **Path > Object to Path** for text. Font outlines need filled, closed shapes rather than live strokes or editable text.
+2. **Join overlapping pieces that form one solid shape.** Select those pieces and use **Path > Union**. This removes internal overlaps and makes one combined silhouette. For pieces that do not touch, you can leave them as separate paths; **Path > Combine** (Ctrl+K) groups their subpaths into one path object without merging their geometry.
+3. **Cut counters out of letters.** The inside of `O`, `G`, `P`, and similar letters must be a real transparent hole, not a white shape placed over black. Put the inner shape above the outer shape, select both, and use **Path > Difference** (Ctrl+-). Union the remaining overlapping pieces of the glyph if needed.
+4. **Inspect the result.** The filled parts should look like one solid glyph, with counters visibly open. SVG fill color does not set the font's text color; black-filled glyphs are normal. A white overlay may look right in Inkscape but can import as another filled contour instead of a hole.
+
+Use **Union** for overlapping parts of one solid silhouette; use **Difference** to create holes; use separate paths or **Combine** for disconnected parts. Do not union a counter shape into the letter, or it will fill in.
 
 ## How I made the Tia typeface
 
