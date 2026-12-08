@@ -117,31 +117,31 @@ Run `python bulk_import.py --help` for all options.
 
 This real project shows the process behind the example font: start with artwork, trace the characters into individual SVG files, then assemble and export the font.
 
-### 1. Start with reference artwork
+### 1. Start with the finished typeface artwork
 
-I brought the original artwork into Inkscape to use as a guide while creating the vector glyphs.
+This finished typeface artwork was the starting point for the process.
 
-![Original Tia typeface artwork used as a reference in Inkscape](assets/tia-source-artwork.png)
+![The finished Tia typeface artwork used as the starting point](assets/tia-starting-typeface.jpeg)
 
-### 2. Save each glyph as its own SVG
+### 2. Trace the characters in Inkscape
+
+I brought the artwork into Inkscape and worked from it to create the vector characters.
+
+![Tia characters being prepared in Inkscape](assets/tia-inkscape-work.png)
+
+### 3. Save each glyph as its own SVG
 
 Each letter, number, and supported symbol was saved as an individual SVG file in a folder.
 
 ![Folder containing the individual Tia SVG glyphs](assets/tia-svg-glyph-folder.png)
 
-### 3. Build and preview the font
+### 4. Build and preview the font
 
 The SVG glyphs were assembled into a font and checked in the Windows font preview.
 
 ![Generated Tia font shown in the Windows font preview](assets/tia-font-preview.png)
 
-### 4. Share the finished typeface
-
-The finished typeface artwork is also available on [The Intelligence Agency](https://theintelligenceagency.net/).
-
-![The Intelligence Agency typeface specimen](assets/tia-typeface-specimen.jpeg)
-
-The [`examples/tia-font/`](examples/tia-font/) folder includes sample TTF, SFD, and SVG files.
+The [`examples/tia-font/`](examples/tia-font/) folder includes sample TTF, SFD, and SVG files. Tia is available at [The Intelligence Agency](https://theintelligenceagency.net/).
 
 ## Project and font links
 
