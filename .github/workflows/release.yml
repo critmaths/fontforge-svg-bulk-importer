@@ -23,7 +23,7 @@ jobs:
           package_name="fontforge-svg-bulk-importer-${version}"
           mkdir -p dist "package/${package_name}"
           cp README.md LICENSE bulk_import.py "package/${package_name}/"
-          cp -R examples presets "package/${package_name}/"
+          cp -R assets examples presets "package/${package_name}/"
           (
             cd package
             zip -qr "../dist/${package_name}.zip" "${package_name}"
