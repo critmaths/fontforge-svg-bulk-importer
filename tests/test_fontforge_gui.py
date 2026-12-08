@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from fontforge_gui import build_fontforge_command
+from fontforge_commands import build_fontforge_command
 
 
 class BuildFontForgeCommandTests(unittest.TestCase):
