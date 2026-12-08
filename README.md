@@ -26,9 +26,10 @@ FontForge availability varies by platform and FontForge version. TTF, OTF, and S
 
 Install FontForge for your operating system:
 
-- Windows: <https://fontforge.org/docs/installing-from-package.html>
-- macOS: `brew install --cask fontforge`
-- Linux: use your distribution package manager, for example `sudo apt install fontforge python3-fontforge`
+- [Download FontForge for Windows, macOS, or Linux](https://fontforge.org/en-US/downloads/)
+- Windows: use the [Windows download page](https://fontforge.org/en-US/downloads/windows/)
+- macOS: use the [macOS download page](https://fontforge.org/en-US/downloads/mac/) or run `brew install --cask fontforge`
+- Linux: use the [GNU+Linux download page](https://fontforge.org/en-US/downloads/gnulinux/) or a distribution package, for example `sudo apt install fontforge python3-fontforge`
 
 FontForge must provide the `fontforge` Python module. Running `python -c "import fontforge"` should succeed.
 
