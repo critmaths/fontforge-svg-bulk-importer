@@ -1,0 +1,316 @@
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+try:
+    import fontforge
+except ImportError:
+    print("Error: the FontForge Python module is unavailable.")
+    print("Install FontForge for your operating system, then run this script with its Python environment.")
+    sys.exit(1)
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+DEFAULT_PRESETS = SCRIPT_DIR / "presets" / "character_sets.json"
+SUPPORTED_FORMATS = ("ttf", "otf", "woff", "woff2", "sfd")
+PROJECT_URL = "https://github.com/critmaths/fontforge-svg-bulk-importer"
+WEBSITE_URL = "https://theintelligenceagency.net/"
+
+
+def prompt(label, default=None):
+    suffix = f" [{default}]" if default else ""
+    value = input(f"{label}{suffix}: ").strip()
+    return value or default
+
+
+def prompt_bool(label, default=True):
+    hint = "Y/n" if default else "y/N"
+    while True:
+        answer = input(f"{label} ({hint}): ").strip().lower()
+        if not answer:
+            return default
+        if answer in {"y", "yes", "true", "1"}:
+            return True
+        if answer in {"n", "no", "false", "0"}:
+            return False
+        print("Please enter y or n.")
+
+
+def prompt_int(label, default):
+    while True:
+        try:
+            return int(prompt(label, str(default)))
+        except ValueError:
+            print("Please enter a valid whole number.")
+
+
+def load_presets(path):
+    with path.open("r", encoding="utf-8") as preset_file:
+        return json.load(preset_file)
+
+
+def build_svg_lookup(input_dir):
+    return {
+        svg_path.stem.lower(): svg_path
+        for svg_path in input_dir.iterdir()
+        if svg_path.is_file() and svg_path.suffix.lower() == ".svg"
+    }
+
+
+def candidate_names(char, aliases, lowercase_mode):
+    codepoint = ord(char)
+    names = []
+
+    if lowercase_mode:
+        names.extend([
+            f"{char}_lower",
+            f"lower_{char}",
+            f"lc_{char}",
+            f"u+{codepoint:04x}",
+            str(codepoint),
+        ])
+    else:
+        names.append(char)
+        if char.isalpha():
+            names.extend((char.upper(), char.lower()))
+        names.extend((f"u+{codepoint:04x}", str(codepoint)))
+
+    names.extend(aliases.get(char, []))
+
+    unique_names = []
+    seen = set()
+    for name in names:
+        normalized = str(name).lower()
+        if normalized not in seen:
+            seen.add(normalized)
+            unique_names.append(str(name))
+    return unique_names
+
+
+def find_svg(char, svg_lookup, aliases, lowercase_mode):
+    for name in candidate_names(char, aliases, lowercase_mode):
+        if name.lower() in svg_lookup:
+            return svg_lookup[name.lower()]
+    return None
+
+
+def normalize_glyph(glyph, target_height, side_bearing):
+    _, ymin, _, ymax = glyph.boundingBox()
+    height = ymax - ymin
+    if height > 0 and target_height > 0:
+        scale = target_height / height
+        glyph.transform([scale, 0, 0, scale, 0, 0])
+        _, ymin, _, _ = glyph.boundingBox()
+        glyph.transform([1, 0, 0, 1, 0, -ymin])
+
+    xmin, _, xmax, _ = glyph.boundingBox()
+    if xmax > xmin:
+        glyph.transform([1, 0, 0, 1, side_bearing - xmin, 0])
+        _, _, xmax, _ = glyph.boundingBox()
+        glyph.width = int(round(xmax + side_bearing))
+
+
+def parse_custom_chars(raw_input):
+    characters = []
+    for token in raw_input.split():
+        upper_token = token.upper()
+        if upper_token.startswith("U+") and len(upper_token) > 2:
+            try:
+                characters.append(chr(int(upper_token[2:], 16)))
+                continue
+            except ValueError:
+                pass
+        if token.lower().startswith("0x") and len(token) > 2:
+            try:
+                characters.append(chr(int(token[2:], 16)))
+                continue
+            except ValueError:
+                pass
+        characters.extend(ch for ch in token if not ch.isspace())
+    return characters
+
+
+def selected_characters(presets, selected_sets, custom_chars):
+    characters = []
+    set_names = {
+        "letters": ("uppercase", "lowercase"),
+        "numbers": ("numbers",),
+        "core-punctuation": ("core_punctuation",),
+        "extra-punctuation": ("extra_punctuation",),
+        "symbols": ("symbols_legal",),
+        "international": ("international_accents",),
+    }
+
+    for set_name in selected_sets:
+        for preset_name in set_names[set_name]:
+            characters.extend(presets.get(preset_name, ""))
+    characters.extend(custom_chars)
+
+    unique = []
+    seen = set()
+    for char in characters:
+        codepoint = ord(char)
+        if codepoint not in seen:
+            seen.add(codepoint)
+            unique.append(char)
+    return unique
+
+
+def build_font(args, presets):
+    input_dir = args.input.resolve()
+    if not input_dir.is_dir():
+        raise ValueError(f"Input folder does not exist: {input_dir}")
+
+    output_dir = args.output_dir.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    custom_chars = parse_custom_chars(args.custom or "")
+    characters = selected_characters(presets, args.sets, custom_chars)
+    svg_lookup = build_svg_lookup(input_dir)
+
+    font = fontforge.font()
+    font.fontname = args.name
+    font.familyname = args.name
+    font.fullname = args.name
+    font.em = args.em
+    font.ascent = args.ascent
+    font.descent = args.descent
+    if args.copyright:
+        font.copyright = args.copyright
+    if args.version:
+        font.version = args.version
+    metadata_lines = []
+    if args.website:
+        metadata_lines.append(f"Website: {args.website}")
+    if args.license_url:
+        metadata_lines.append(f"License: {args.license_url}")
+    if args.comment:
+        metadata_lines.append(args.comment)
+    if metadata_lines:
+        font.comment = "\n".join(metadata_lines)
+
+    space = font.createChar(ord(" "))
+    space.width = args.space_width
+
+    imported = []
+    missing = []
+    separate_lowercase = args.separate_lowercase
+
+    for char in characters:
+        lowercase_mode = char.islower() and separate_lowercase
+        svg_path = find_svg(char, svg_lookup, presets.get("filename_aliases", {}), lowercase_mode)
+        if svg_path is None:
+            missing.append(f"{char} (U+{ord(char):04X})")
+            continue
+
+        glyph = font.createChar(ord(char))
+        glyph.clear()
+        glyph.importOutlines(str(svg_path))
+        if args.auto_align:
+            normalize_glyph(glyph, args.target_height, args.side_bearing)
+        imported.append(char)
+
+    sfd_path = output_dir / f"{args.name}.sfd"
+    font.save(str(sfd_path))
+    print(f"Saved SFD: {sfd_path}")
+
+    for format_name in args.formats:
+        if format_name == "sfd":
+            continue
+        output_path = output_dir / f"{args.name}.{format_name}"
+        font.generate(str(output_path))
+        print(f"Saved {format_name.upper()}: {output_path}")
+
+    print(f"Imported {len(imported)} glyphs.")
+    if missing:
+        print(f"Skipped {len(missing)} characters with no matching SVG:")
+        print("  " + ", ".join(missing))
+
+
+def run_interactive(args, presets):
+    args.input = Path(prompt("Path to folder containing SVG files"))
+    args.output_dir = Path(prompt("Output directory", "./dist"))
+    args.name = prompt("Font name", "MyFont")
+    args.separate_lowercase = not prompt_bool(
+        "Use capital letter SVGs for both uppercase and lowercase?",
+        True,
+    )
+
+    print("\nSelect character sets:")
+    selected_sets = []
+    choices = (
+        ("letters", "Alphabet letters (A-Z / a-z)", True),
+        ("numbers", "Numbers (0-9)", True),
+        ("core-punctuation", "Core punctuation", True),
+        ("extra-punctuation", "Extra punctuation and brackets", False),
+        ("symbols", "Symbols and currency", False),
+        ("international", "Accented and international characters", False),
+    )
+    for set_name, label, default in choices:
+        if prompt_bool(f"  {label}", default):
+            selected_sets.append(set_name)
+    args.sets = selected_sets
+
+    args.custom = prompt("Custom characters or U+XXXX code points (optional)", "")
+    args.auto_align = prompt_bool("Auto-scale height and align side-bearings?", True)
+    if args.auto_align:
+        args.target_height = prompt_int("Target glyph height in font units", 700)
+        args.side_bearing = prompt_int("Side bearing in font units", 60)
+
+    args.formats = [item.strip().lower() for item in prompt(
+        "Formats (ttf, otf, woff, woff2, sfd)",
+        "ttf sfd",
+    ).replace(",", " ").split()]
+
+    build_font(args, presets)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Import SVG glyph artwork into a FontForge font and export common formats.",
+        epilog=f"Project: {PROJECT_URL}\nThe Intelligence Agency: {WEBSITE_URL}",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--input", type=Path, help="Folder containing SVG glyph files")
+    parser.add_argument("--output-dir", type=Path, default=Path("./dist"), help="Export folder")
+    parser.add_argument("--name", default="MyFont", help="Font family and file name")
+    parser.add_argument("--formats", nargs="+", choices=SUPPORTED_FORMATS, default=["ttf", "sfd"])
+    parser.add_argument(
+        "--sets",
+        nargs="+",
+        choices=["letters", "numbers", "core-punctuation", "extra-punctuation", "symbols", "international"],
+        default=["letters", "numbers", "core-punctuation"],
+    )
+    parser.add_argument("--custom", default="", help="Additional characters or U+XXXX code points")
+    parser.add_argument("--separate-lowercase", action="store_true", help="Look for separate lowercase SVG files")
+    parser.add_argument("--no-auto-align", action="store_true", help="Disable glyph scaling and alignment")
+    parser.add_argument("--target-height", type=int, default=700)
+    parser.add_argument("--side-bearing", type=int, default=60)
+    parser.add_argument("--em", type=int, default=1000)
+    parser.add_argument("--ascent", type=int, default=800)
+    parser.add_argument("--descent", type=int, default=200)
+    parser.add_argument("--space-width", type=int, default=300)
+    parser.add_argument("--copyright", default="", help="Copyright metadata for the generated font")
+    parser.add_argument("--version", default="", help="Font version metadata")
+    parser.add_argument("--website", default="", help="Website link stored in font metadata")
+    parser.add_argument("--license-url", default="", help="License link stored in font metadata")
+    parser.add_argument("--comment", default="", help="Additional comment stored in font metadata")
+    parser.add_argument("--presets", type=Path, default=DEFAULT_PRESETS)
+    args = parser.parse_args()
+    args.auto_align = not args.no_auto_align
+
+    presets = load_presets(args.presets)
+    if args.input is None:
+        run_interactive(args, presets)
+    else:
+        build_font(args, presets)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, json.JSONDecodeError) as error:
+        print(f"Error: {error}")
+        sys.exit(1)

@@ -1,0 +1,97 @@
+# FontForge SVG Bulk Importer
+
+Created by [The Intelligence Agency](https://theintelligenceagency.net/) for making reusable SVG-based fonts across Windows, macOS, and Linux.
+
+A cross-platform command-line tool for converting folders of SVG glyph artwork into FontForge fonts and exporting common web and desktop font formats.
+
+It does not include a font, logo, or any personal artwork. Add your own SVG files and start building.
+
+## Supported platforms
+
+- Windows
+- macOS
+- Linux
+
+## Supported outputs
+
+- TTF
+- OTF
+- WOFF
+- WOFF2
+- SFD
+
+FontForge availability varies by platform and FontForge version. TTF, OTF, and SFD are the most broadly supported.
+
+## Requirements
+
+Install FontForge for your operating system:
+
+- Windows: <https://fontforge.org/docs/installing-from-package.html>
+- macOS: `brew install --cask fontforge`
+- Linux: use your distribution package manager, for example `sudo apt install fontforge python3-fontforge`
+
+FontForge must provide the `fontforge` Python module. Running `python -c "import fontforge"` should succeed.
+
+## SVG naming
+
+Place SVG files in one folder. The importer recognizes these names automatically:
+
+- `A.svg` - uppercase character
+- `a.svg` - lowercase character
+- `a_lower.svg`, `lower_a.svg`, `lc_a.svg`, or `U+0061.svg` - alternate lowercase names
+- `0.svg`, `1.svg`, and other decimal or Unicode-code names
+- `dot.svg`, `comma.svg`, `slash.svg`, `dash.svg`, and similar aliases
+
+The `presets/character_sets.json` file defines the character sets and filename aliases.
+
+## Quick start
+
+Copy `examples/sample.svg` into a folder and add your own SVGs beside it.
+
+Interactive mode:
+
+```text
+python bulk_import.py
+```
+
+The script prompts for the SVG folder and export settings.
+
+Command-line mode:
+
+```text
+python bulk_import.py --input ./my-svg-glyphs --name MyFont --output-dir ./dist --formats ttf otf sfd
+```
+
+Only import selected character sets:
+
+```text
+python bulk_import.py --input ./my-svg-glyphs --name MyFont --sets letters numbers core-punctuation
+```
+
+Run `python bulk_import.py --help` for all options.
+
+## SVG requirements
+
+- Use one glyph per SVG file.
+- Keep artwork flat and convert text or strokes to outlines where appropriate.
+- Avoid embedded raster images.
+- SVG dimensions do not need to match exactly; the optional normalization step scales glyph height.
+
+## Tia font example
+
+The [`examples/tia-font/`](examples/tia-font/) folder contains a working, openly distributable sample of the Tia font in TTF, SFD, and SVG forms.
+
+Tia is available at [The Intelligence Agency](https://theintelligenceagency.net/).
+
+## Project and font links
+
+Every generated font can include its own project, copyright, license, and website metadata:
+
+```text
+python bulk_import.py --input ./my-svg-glyphs --name MyFont --website https://example.com/my-font --license-url https://example.com/license
+```
+
+## License
+
+GPL-3.0. See [LICENSE](LICENSE).
+

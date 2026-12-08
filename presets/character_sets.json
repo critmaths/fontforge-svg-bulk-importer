@@ -1,0 +1,31 @@
+{
+  "uppercase": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  "lowercase": "abcdefghijklmnopqrstuvwxyz",
+  "numbers": "0123456789",
+  "core_punctuation": ".,/:;-+@&!?#$%*()'\"",
+  "extra_punctuation": "^_=~`|<>{}[]\\",
+  "symbols_legal": "©®™°§¶•…€£¥",
+  "international_accents": "ÁÉÍÓÚÜÑÇ¿¡ÀÂÄÆÈÊËÎÏÔÖŒÙÛßÅØÃÕ",
+  "filename_aliases": {
+    ".": ["dot", "period"],
+    ",": ["comma"],
+    "/": ["slash", "fwdslash"],
+    "\\": ["backslash", "bslash"],
+    ":": ["colon"],
+    ";": ["semicolon"],
+    "-": ["hyphen", "minus", "dash"],
+    "+": ["plus"],
+    "@": ["at"],
+    "&": ["amp", "ampersand"],
+    "!": ["exclamation", "bang"],
+    "?": ["question"],
+    "#": ["hash", "pound"],
+    "$": ["dollar"],
+    "%": ["percent"],
+    "*": ["asterisk", "star"],
+    "(": ["lparen"],
+    ")": ["rparen"],
+    "'": ["apostrophe", "singlequote"],
+    "\"": ["quote", "doublequote"]
+  }
+}
