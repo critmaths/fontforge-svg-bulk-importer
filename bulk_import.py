@@ -1,6 +1,6 @@
 import argparse
 import json
-import os
+import math
 import sys
 from pathlib import Path
 
@@ -10,6 +10,14 @@ except ImportError:
     print("Error: the FontForge Python module is unavailable.")
     print("Install FontForge for your operating system, then run this script with its Python environment.")
     sys.exit(1)
+
+from glyph_metrics import (
+    compute_reference_height,
+    compute_space_width,
+    compute_target_height,
+    compute_vertical_offset,
+    normalize_stem_for_fallback,
+)
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -52,11 +60,16 @@ def load_presets(path):
 
 
 def build_svg_lookup(input_dir):
-    return {
-        svg_path.stem.lower(): svg_path
-        for svg_path in input_dir.iterdir()
-        if svg_path.is_file() and svg_path.suffix.lower() == ".svg"
-    }
+    exact = {}
+    fallback = {}
+    for svg_path in sorted(input_dir.iterdir()):
+        if svg_path.is_file() and svg_path.suffix.lower() == ".svg":
+            stem_lower = svg_path.stem.lower()
+            exact[stem_lower] = svg_path
+            norm = normalize_stem_for_fallback(stem_lower)
+            if norm and norm not in fallback:
+                fallback[norm] = svg_path
+    return {"exact": exact, "fallback": fallback}
 
 
 def candidate_names(char, aliases, lowercase_mode):
@@ -90,26 +103,128 @@ def candidate_names(char, aliases, lowercase_mode):
 
 
 def find_svg(char, svg_lookup, aliases, lowercase_mode):
-    for name in candidate_names(char, aliases, lowercase_mode):
-        if name.lower() in svg_lookup:
-            return svg_lookup[name.lower()]
+    if "exact" in svg_lookup and "fallback" in svg_lookup:
+        exact_map = svg_lookup["exact"]
+        fallback_map = svg_lookup["fallback"]
+    else:
+        exact_map = svg_lookup
+        fallback_map = {}
+
+    candidates = candidate_names(char, aliases, lowercase_mode)
+    for name in candidates:
+        key = name.lower()
+        if key in exact_map:
+            return exact_map[key]
+
+    for name in candidates:
+        norm = normalize_stem_for_fallback(name)
+        if norm in fallback_map:
+            return fallback_map[norm]
+
     return None
 
 
-def normalize_glyph(glyph, target_height, side_bearing):
-    _, ymin, _, ymax = glyph.boundingBox()
+def clean_glyph_outlines(glyph):
+    """Merge overlapping paths, fix contour winding direction, and snap coordinates."""
+    glyph.removeOverlap()
+    glyph.correctDirection()
+    glyph.round()
+
+
+def normalize_glyph(
+    glyph,
+    char,
+    svg_path,
+    reference_height,
+    target_height,
+    side_bearing,
+    descent,
+    scale_mode="proportional",
+    separate_lowercase=False,
+):
+    desired_height = compute_target_height(
+        char=char,
+        svg_path=svg_path,
+        reference_height=reference_height,
+        cap_height=target_height,
+        scale_mode=scale_mode,
+    )
+
+    xmin, ymin, xmax, ymax = glyph.boundingBox()
     height = ymax - ymin
-    if height > 0 and target_height > 0:
-        scale = target_height / height
+    if height > 0 and desired_height > 0:
+        scale = desired_height / height
         glyph.transform([scale, 0, 0, scale, 0, 0])
-        _, ymin, _, _ = glyph.boundingBox()
-        glyph.transform([1, 0, 0, 1, 0, -ymin])
+
+    xmin, ymin, xmax, ymax = glyph.boundingBox()
+    scaled_height = ymax - ymin
+    target_ymin = compute_vertical_offset(
+        char=char,
+        glyph_height=scaled_height,
+        cap_height=target_height,
+        descent=descent,
+        scale_mode=scale_mode,
+        separate_lowercase=separate_lowercase,
+    )
+
+    dx = (side_bearing - xmin) if xmax > xmin else 0.0
+    dy = target_ymin - ymin
+    if dx != 0.0 or dy != 0.0:
+        glyph.transform([1, 0, 0, 1, dx, dy])
+
+    glyph.correctDirection()
+    glyph.round()
 
     xmin, _, xmax, _ = glyph.boundingBox()
     if xmax > xmin:
-        glyph.transform([1, 0, 0, 1, side_bearing - xmin, 0])
-        _, _, xmax, _ = glyph.boundingBox()
+        if xmin != side_bearing:
+            glyph.transform([1, 0, 0, 1, side_bearing - xmin, 0])
+            glyph.round()
+            _, _, xmax, _ = glyph.boundingBox()
         glyph.width = int(round(xmax + side_bearing))
+
+
+def sync_vertical_metrics(font, default_ascent, default_descent):
+    """Align OS/2, hhea, and Win ascent/descent tables to contain every glyph cleanly."""
+    global_ymin = None
+    global_ymax = None
+
+    for glyph in font.glyphs():
+        if not glyph.foreground or len(glyph.foreground) == 0:
+            continue
+        _, ymin, _, ymax = glyph.boundingBox()
+        if global_ymin is None or ymin < global_ymin:
+            global_ymin = ymin
+        if global_ymax is None or ymax > global_ymax:
+            global_ymax = ymax
+
+    if global_ymax is not None:
+        safe_ascent = max(int(default_ascent), int(math.ceil(global_ymax + 20)))
+    else:
+        safe_ascent = int(default_ascent)
+
+    if global_ymin is not None:
+        safe_descent = max(int(default_descent), int(math.ceil(max(0.0, -global_ymin) + 20)))
+    else:
+        safe_descent = int(default_descent)
+
+    font.os2_typoascent_add = False
+    font.os2_typodescent_add = False
+    font.hhea_ascent_add = False
+    font.hhea_descent_add = False
+    font.os2_winascent_add = False
+    font.os2_windescent_add = False
+
+    if hasattr(font, "os2_use_typo_metrics"):
+        font.os2_use_typo_metrics = True
+    font.os2_typoascent = safe_ascent
+    font.os2_typodescent = -safe_descent
+    font.os2_typolinegap = 90
+    font.hhea_ascent = safe_ascent
+    font.hhea_descent = -safe_descent
+    font.hhea_linegap = 90
+    font.os2_winascent = safe_ascent
+    font.os2_windescent = safe_descent
 
 
 def parse_custom_chars(raw_input):
@@ -231,30 +346,64 @@ def build_font(args, presets, style=None):
     if metadata_lines:
         font.comment = "\n".join(metadata_lines)
 
-    space = font.createChar(ord(" "))
-    space.width = args.space_width
-
-    imported = []
-    missing = []
     separate_lowercase = args.separate_lowercase
-
+    aliases = presets.get("filename_aliases", {})
+    char_to_svg = {}
+    missing = []
     for char in characters:
         lowercase_mode = char.islower() and separate_lowercase
-        svg_path = find_svg(char, svg_lookup, presets.get("filename_aliases", {}), lowercase_mode)
+        svg_path = find_svg(char, svg_lookup, aliases, lowercase_mode)
         if svg_path is None:
             missing.append(f"{char} (U+{ord(char):04X})")
+        else:
+            char_to_svg[char] = svg_path
+
+    scale_mode = style.get("scale_mode", getattr(args, "scale_mode", "proportional"))
+    reference_height = compute_reference_height(char_to_svg)
+    target_height = int(style.get("target_height", args.target_height))
+    side_bearing = int(style.get("side_bearing", args.side_bearing))
+    no_cleanup = bool(getattr(args, "no_cleanup", False))
+
+    imported = []
+    letter_widths = []
+
+    for char in characters:
+        svg_path = char_to_svg.get(char)
+        if svg_path is None:
             continue
 
         glyph = font.createChar(ord(char))
         glyph.clear()
         glyph.importOutlines(str(svg_path))
+
+        if not no_cleanup:
+            clean_glyph_outlines(glyph)
+
         if args.auto_align:
             normalize_glyph(
-                glyph,
-                int(style.get("target_height", args.target_height)),
-                int(style.get("side_bearing", args.side_bearing)),
+                glyph=glyph,
+                char=char,
+                svg_path=svg_path,
+                reference_height=reference_height,
+                target_height=target_height,
+                side_bearing=side_bearing,
+                descent=args.descent,
+                scale_mode=scale_mode,
+                separate_lowercase=separate_lowercase,
             )
+        else:
+            xmin, _, xmax, _ = glyph.boundingBox()
+            if xmax > xmin and xmax > glyph.width:
+                glyph.width = int(round(xmax + side_bearing))
+
+        if char.isupper() and char.isalpha():
+            letter_widths.append(float(glyph.width))
         imported.append(char)
+
+    space = font.createChar(ord(" "))
+    space.width = compute_space_width(letter_widths, getattr(args, "space_width", None), args.em)
+
+    sync_vertical_metrics(font, args.ascent, args.descent)
 
     sfd_path = output_dir / f"{filename_name}.sfd"
     font.save(str(sfd_path))
@@ -306,7 +455,9 @@ def run_interactive(args, presets):
     args.custom = prompt("Custom characters or U+XXXX code points (optional)", "")
     args.auto_align = prompt_bool("Auto-scale height and align side-bearings?", True)
     if args.auto_align:
-        args.target_height = prompt_int("Target glyph height in font units", 700)
+        scale_choice = prompt("Scale mode (proportional or uniform)", "proportional").strip().lower()
+        args.scale_mode = scale_choice if scale_choice in {"proportional", "uniform"} else "proportional"
+        args.target_height = prompt_int("Target cap height in font units", 700)
         args.side_bearing = prompt_int("Side bearing in font units", 60)
 
     args.formats = [item.strip().lower() for item in prompt(
@@ -336,12 +487,23 @@ def main():
     parser.add_argument("--custom", default="", help="Additional characters or U+XXXX code points")
     parser.add_argument("--separate-lowercase", action="store_true", help="Look for separate lowercase SVG files")
     parser.add_argument("--no-auto-align", action="store_true", help="Disable glyph scaling and alignment")
+    parser.add_argument(
+        "--scale-mode",
+        choices=["proportional", "uniform"],
+        default="proportional",
+        help="Scale glyphs proportionally relative to cap height or uniformly to target height",
+    )
+    parser.add_argument(
+        "--no-cleanup",
+        action="store_true",
+        help="Skip automatic overlap removal and contour direction cleanup",
+    )
     parser.add_argument("--target-height", type=int, default=700)
     parser.add_argument("--side-bearing", type=int, default=60)
     parser.add_argument("--em", type=int, default=1000)
     parser.add_argument("--ascent", type=int, default=800)
     parser.add_argument("--descent", type=int, default=200)
-    parser.add_argument("--space-width", type=int, default=300)
+    parser.add_argument("--space-width", type=int, default=None)
     parser.add_argument("--copyright", default="", help="Copyright metadata for the generated font")
     parser.add_argument("--version", default="", help="Font version metadata")
     parser.add_argument("--website", default="", help="Website link stored in font metadata")

@@ -31,6 +31,32 @@ class BuildFontForgeCommandTests(unittest.TestCase):
         self.assertIn("Ω", command)
         self.assertIn("--separate-lowercase", command)
         self.assertIn("--no-auto-align", command)
+        self.assertNotIn("--scale-mode", command)
+
+    def test_auto_align_includes_scale_mode_and_rejects_invalid(self):
+        command = build_fontforge_command(
+            fontforge_executable="fontforge",
+            script_path=Path("bulk_import.py"),
+            output_dir=Path("dist"),
+            formats=("ttf",),
+            character_sets=("letters",),
+            input_dir=Path("glyphs"),
+            auto_align=True,
+            scale_mode="uniform",
+        )
+        mode_index = command.index("--scale-mode")
+        self.assertEqual(command[mode_index:mode_index + 2], ["--scale-mode", "uniform"])
+
+        with self.assertRaisesRegex(ValueError, "Scale mode"):
+            build_fontforge_command(
+                fontforge_executable="fontforge",
+                script_path=Path("bulk_import.py"),
+                output_dir=Path("dist"),
+                formats=("ttf",),
+                character_sets=("letters",),
+                input_dir=Path("glyphs"),
+                scale_mode="bogus",
+            )
 
     def test_family_manifest_replaces_single_font_input(self):
         command = build_fontforge_command(

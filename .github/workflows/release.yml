@@ -25,7 +25,7 @@ jobs:
           version="${GITHUB_REF_NAME}"
           package_name="fontforge-svg-bulk-importer-${version}"
           mkdir -p dist "package/${package_name}"
-          cp README.md LICENSE bulk_import.py fontforge_gui.py fontforge_commands.py "package/${package_name}/"
+          cp README.md LICENSE bulk_import.py glyph_metrics.py fontforge_gui.py fontforge_commands.py "package/${package_name}/"
           cp -R assets examples presets "package/${package_name}/"
           (
             cd package

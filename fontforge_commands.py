@@ -14,11 +14,14 @@ def build_fontforge_command(
     custom_chars: str = "",
     separate_lowercase: bool = False,
     auto_align: bool = True,
+    scale_mode: str = "proportional",
 ) -> List[str]:
     if not formats:
         raise ValueError("Select at least one output format.")
     if not character_sets:
         raise ValueError("Select at least one character set.")
+    if scale_mode not in {"proportional", "uniform"}:
+        raise ValueError("Scale mode must be 'proportional' or 'uniform'.")
 
     command = [
         fontforge_executable,
@@ -43,4 +46,6 @@ def build_fontforge_command(
         command.append("--separate-lowercase")
     if not auto_align:
         command.append("--no-auto-align")
+    else:
+        command.extend(("--scale-mode", scale_mode))
     return command

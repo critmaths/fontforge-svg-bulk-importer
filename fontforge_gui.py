@@ -24,7 +24,19 @@ CHARACTER_SETS = (
 
 
 def find_fontforge_command() -> str:
-    return shutil.which("fontforge") or shutil.which("fontforge.exe") or ""
+    discovered = shutil.which("fontforge") or shutil.which("fontforge.exe")
+    if discovered:
+        return discovered
+
+    candidates = (
+        SCRIPT_DIR.parent / "FontForgeBuilds" / "bin" / "fontforge.exe",
+        Path(r"C:\Program Files (x86)\FontForgeBuilds\bin\fontforge.exe"),
+        Path(r"C:\Program Files\FontForgeBuilds\bin\fontforge.exe"),
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return ""
 
 
 class FontForgeGUI:
@@ -43,6 +55,7 @@ class FontForgeGUI:
         self.custom_chars = tk.StringVar()
         self.separate_lowercase = tk.BooleanVar(value=False)
         self.auto_align = tk.BooleanVar(value=True)
+        self.scale_mode = tk.StringVar(value="proportional")
         self.formats = {
             name: tk.BooleanVar(value=name in {"ttf", "sfd"})
             for name in FORMATS
@@ -140,6 +153,16 @@ class FontForgeGUI:
             text="Auto-scale glyph height and align side bearings",
             variable=self.auto_align,
         ).grid(row=2, column=0, columnspan=2, sticky="w", pady=(2, 0))
+        ttk.Label(details, text="Scale mode").grid(
+            row=3, column=0, sticky="w", padx=(0, 10), pady=(4, 0),
+        )
+        ttk.Combobox(
+            details,
+            textvariable=self.scale_mode,
+            values=("proportional", "uniform"),
+            state="readonly",
+            width=18,
+        ).grid(row=3, column=1, sticky="w", pady=(4, 0))
 
         actions = ttk.Frame(body)
         actions.grid(row=5, column=0, sticky="ew", pady=(12, 4))
@@ -233,6 +256,7 @@ class FontForgeGUI:
             custom_chars=self.custom_chars.get(),
             separate_lowercase=self.separate_lowercase.get(),
             auto_align=self.auto_align.get(),
+            scale_mode=self.scale_mode.get(),
         )
 
     def _start_build(self) -> None:

@@ -123,7 +123,7 @@ Run `python bulk_import.py --help` for all options.
 - Use one glyph per SVG file.
 - Use closed paths for filled glyph shapes; convert text and strokes to paths before importing.
 - Avoid embedded raster images.
-- SVG dimensions do not need to match exactly; the optional normalization step scales glyph height.
+- SVG dimensions do not need to match exactly; by default (`--scale-mode proportional`), the importer scales glyphs proportionally relative to your uppercase cap height, aligns punctuation baselines, cleans overlapping outlines (`removeOverlap` / `correctDirection`), and synchronizes OS/2 and `hhea` vertical metrics to prevent web/desktop clipping. Use `--scale-mode uniform` if you explicitly want every SVG stretched to the same height.
 
 ### Preparing multi-part glyphs in Inkscape
 
